@@ -41,7 +41,6 @@ public abstract class SimulatedPhysicsWorldImpl extends PhysicsWorldImpl impleme
     protected Thread workingThread;
 
     protected final PhysicsRunner physicsRunner;
-    protected final PhysicsSimulation physicsSimulation;
 
     @Getter
     protected BatchPhysicsSync batchPhysicsSync;
@@ -61,10 +60,9 @@ public abstract class SimulatedPhysicsWorldImpl extends PhysicsWorldImpl impleme
     protected final ContactManagerImpl contactManager = new ContactManagerImpl(this);
 
     public SimulatedPhysicsWorldImpl(Level level, PhysicsSimulationConfig physicsSimulationConfig) {
-        super(level);
+        super(level, physicsSimulationConfig);
         this.fixedTimeStep = 1.0f / InteractivityConfig.physicsTickRate;
         this.physicsRunner = new PhysicsRunner(this::updatePhysics, this::processExecutionQueue, this.pauseController::isPaused, this.fixedTimeStep);
-        this.physicsSimulation = new PhysicsSimulation(physicsSimulationConfig);
 
         if (InteractivityConfig.terrainGenerationEnabled) {
             this.terrainModule = new TerrainModule(this, TerrainBlockClassifier.VANILLA);
@@ -82,7 +80,8 @@ public abstract class SimulatedPhysicsWorldImpl extends PhysicsWorldImpl impleme
             return;
         }
 
-        this.physicsSimulation.init();
+        super.init();
+        this.physicsSimulation.initSimulation();
         this.batchPhysicsSync = new BatchPhysicsSync(
                 this.physicsSimulation.getJoltBridge().getPhysicsSystem().va(),
                 getBodyManager().getBodyDataStore()
@@ -121,7 +120,7 @@ public abstract class SimulatedPhysicsWorldImpl extends PhysicsWorldImpl impleme
 
         constraintManager.close();
         contactManager.close();
-        physicsSimulation.close();
+        super.close();
     }
 
     public void onChunkLoad(LevelChunk chunk) {
@@ -225,10 +224,5 @@ public abstract class SimulatedPhysicsWorldImpl extends PhysicsWorldImpl impleme
     @Override
     public void continueSimulation() {
         pauseController.setManuallyPaused(false);
-    }
-
-    @Override
-    public JoltBridgeImpl getJoltBridge() {
-        return this.physicsSimulation.getJoltBridge();
     }
 }

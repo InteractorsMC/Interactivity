@@ -10,6 +10,9 @@ package org.clwn.interactivity.core.client.physics.body.store;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import lombok.Getter;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.clwn.interactivity.core.client.render.RenderStatePair;
+import org.clwn.interactivity.core.client.render.RenderStateView;
 import org.clwn.interactivity.core.physics.body.store.AbstractBodyDataStore;
 import org.clwn.interactivity.core.physics.body.store.HistoricalPhysicsStateContainer;
 import org.clwn.interactivity.core.physics.body.store.PhysicsStateContainer;
@@ -21,7 +24,7 @@ import org.clwn.interactivity.core.physics.body.store.PhysicsStateContainer;
  * (size 1) holds the previous network state of each body, written by the body manager right before a new state is applied.
  * Only accessed from the client main thread.
  */
-public class EstimatedClientBodyDataStore extends AbstractBodyDataStore {
+public class EstimatedClientBodyDataStore extends AbstractBodyDataStore implements RenderStateView {
     /**
      * Number of previous network states kept per body. One is enough to interpolate between two states.
      */
@@ -64,6 +67,18 @@ public class EstimatedClientBodyDataStore extends AbstractBodyDataStore {
 
         this.physicsStateContainer = newContainer;
         this.capacity = newCapacity;
+    }
+
+    @Override
+    public Body getBody(int slot) {
+        return physicsStateContainer.bodies[slot];
+    }
+
+    @Override
+    public boolean resolve(int slot, RenderStatePair out) {
+        int currentTick = physicsStateContainer.stateTick.get(slot);
+        out.set(physicsStateContainer, slot, history.getData(), history.indexOf(slot, currentTick - 1));
+        return true;
     }
 
     @Override

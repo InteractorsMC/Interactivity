@@ -96,7 +96,7 @@ public class JoltBridgeImpl implements JoltBridge {
     }
 
     @Override
-    public ConstBodyLockInterface getBodyLockInterface() {
+    public ConstBodyLockInterfaceLocking getBodyLockInterface() {
         return this.physicsSystem.getBodyLockInterface();
     }
 
@@ -113,5 +113,10 @@ public class JoltBridgeImpl implements JoltBridge {
     @Override
     public ConstNarrowPhaseQuery getNarrowPhaseQuery() {
         return this.physicsSystem.getNarrowPhaseQuery();
+    }
+
+    @Override
+    public ConstNarrowPhaseQuery getNarrowPhaseQueryNoLock() {
+        return this.physicsSystem.getNarrowPhaseQueryNoLock();
     }
 }

@@ -12,12 +12,13 @@
 package org.clwn.interactivity.builtin.body.block;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.clwn.interactivity.api.client.physics.render.BodyRenderer;
+import org.clwn.interactivity.api.client.physics.world.ClientPhysicsWorld;
 import org.clwn.interactivity.api.client.render.ExtractionContext;
 import org.clwn.interactivity.api.client.render.RenderContext;
 import org.clwn.interactivity.api.physics.body.Body;
@@ -32,7 +33,8 @@ public class BlockRenderer implements BodyRenderer<BlockRenderer.BlockRenderStat
     @Override
     public void extract(ExtractionContext context, Body body, BlockRenderState state) {
         state.blockState = ((BlockRigidBody) body).getBlockState();
-        int color = Minecraft.getInstance().getBlockColors().getColor(state.blockState, body.getPhysicsWorld().getLevel(), BlockPos.containing(Conversions.toMinecraft(body.getPosition())), 0);
+        ClientLevel level = ((ClientPhysicsWorld) body.getPhysicsWorld()).getClientLevel();
+        int color = Minecraft.getInstance().getBlockColors().getColor(state.blockState, level, BlockPos.containing(Conversions.toMinecraft(context.getPose().getPosition())), 0);
         state.r = (color >> 16 & 255) / 255.0f;
         state.g = (color >> 8 & 255) / 255.0f;
         state.b = (color & 255) / 255.0f;

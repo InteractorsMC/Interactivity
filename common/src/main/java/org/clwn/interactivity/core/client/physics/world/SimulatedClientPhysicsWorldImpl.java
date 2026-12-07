@@ -12,10 +12,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import org.clwn.interactivity.api.client.physics.world.SimulatedClientPhysicsWorld;
 import org.clwn.interactivity.core.client.physics.ClientPhysicsClock;
 import org.clwn.interactivity.core.client.physics.body.SimulatedClientBodyManager;
+import org.clwn.interactivity.core.client.render.RenderStateView;
 import org.clwn.interactivity.core.physics.world.PhysicsSimulationConfig;
 import org.clwn.interactivity.core.physics.world.SimulatedPhysicsWorldImpl;
 
-public class SimulatedClientPhysicsWorldImpl extends SimulatedPhysicsWorldImpl implements SimulatedClientPhysicsWorld, ClientPhysicsWorldInternal {
+public class SimulatedClientPhysicsWorldImpl extends SimulatedPhysicsWorldImpl implements SimulatedClientPhysicsWorld, RemoteClientPhysicsWorldInternal {
     @Getter
     private final ClientLevel clientLevel;
 
@@ -38,6 +39,11 @@ public class SimulatedClientPhysicsWorldImpl extends SimulatedPhysicsWorldImpl i
 
     @Override
     public ClientPhysicsClock getClock() {
+        return null;
+    }
+
+    @Override
+    public RenderStateView getRenderStateView() {
         return null;
     }
 }

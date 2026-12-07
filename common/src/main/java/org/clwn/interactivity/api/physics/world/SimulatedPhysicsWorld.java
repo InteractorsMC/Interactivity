@@ -21,6 +21,7 @@ public interface SimulatedPhysicsWorld extends PhysicsWorld {
      */
     boolean isRollingBack();
 
+    @Override
     JoltBridge getJoltBridge();
 
     @Override

@@ -52,15 +52,11 @@ public class PhysicsSimulation {
     }
 
     /**
-     * Initializes the native Jolt Physics System and all required filters/allocators.
+     * Initializes the native Jolt Physics System and its filters.
+     * <p>
+     * Call {@link #initSimulation()} for simulated worlds.
      */
     public void init() {
-        this.tempAllocator = new TempAllocatorMalloc();
-
-        int numWorkerThreads = Math.min(InteractivityConfig.AVAILABLE_CORES, InteractivityConfig.maxCoresAmount);
-        this.jobSystem = new JobSystemThreadPool(
-                Jolt.cMaxPhysicsJobs, Jolt.cMaxPhysicsBarriers, numWorkerThreads);
-
         this.physicsSystem = new PhysicsSystem();
         BroadPhaseLayerInterface bpli = config.physicsLayerRegistry().getBroadPhaseLayerInterface();
         ObjectVsBroadPhaseLayerFilter ovbpf = config.physicsLayerRegistry().getObjectVsBroadPhaseLayerFilter();
@@ -84,6 +80,17 @@ public class PhysicsSimulation {
         this.physicsSystem.optimizeBroadPhase();
 
         this.joltBridge = new JoltBridgeImpl(this.physicsSystem);
+    }
+
+    /**
+     * Creates the allocator and the job system needed to step the simulation.
+     */
+    public void initSimulation() {
+        this.tempAllocator = new TempAllocatorMalloc();
+
+        int numWorkerThreads = Math.min(InteractivityConfig.AVAILABLE_CORES, InteractivityConfig.maxCoresAmount);
+        this.jobSystem = new JobSystemThreadPool(
+                Jolt.cMaxPhysicsJobs, Jolt.cMaxPhysicsBarriers, numWorkerThreads);
     }
 
     /**

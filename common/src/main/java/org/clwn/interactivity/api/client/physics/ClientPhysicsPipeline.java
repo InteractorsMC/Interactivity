@@ -7,8 +7,11 @@
  */
 package org.clwn.interactivity.api.client.physics;
 
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.clwn.interactivity.api.client.physics.world.ClientPhysicsWorld;
+import org.clwn.interactivity.api.client.physics.world.IntegratedPhysicsWorld;
 
 public interface ClientPhysicsPipeline {
-    ClientPhysicsWorld getCurrentPhysicsWorld();
+    ClientPhysicsWorld getCurrentClientPhysicsWorld();
+    IntegratedPhysicsWorld getIntegratedPhysicsWorld(ClientLevel clientLevel);
 }

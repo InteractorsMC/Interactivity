@@ -8,7 +8,7 @@
 package org.clwn.interactivity.core.client.render.sampler;
 
 import org.clwn.interactivity.core.client.render.MutableRenderPose;
-import org.clwn.interactivity.core.physics.body.store.AbstractBodyDataStore;
+import org.clwn.interactivity.core.client.render.RenderStatePair;
 
 /**
  * Chooses the pose a body is drawn at, from the states received from the server.
@@ -18,5 +18,5 @@ public interface RenderSampler {
      * @param renderTick the (fractional) server physics tick that should be on screen
      * @param out        receives the pose
      */
-    void sample(AbstractBodyDataStore store, int index, double renderTick, MutableRenderPose out);
+    void sample(RenderStatePair states, double renderTick, MutableRenderPose out);
 }

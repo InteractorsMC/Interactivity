@@ -9,5 +9,6 @@ package org.clwn.interactivity.api.util;
 
 public enum Side {
     CLIENT,
-    SERVER
+    SERVER,
+    BOTH
 }

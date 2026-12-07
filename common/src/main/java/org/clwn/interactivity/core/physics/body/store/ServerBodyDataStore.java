@@ -3,8 +3,6 @@ package org.clwn.interactivity.core.physics.body.store;
 import lombok.Getter;
 
 public class ServerBodyDataStore extends SimulatedBodyDataStore {
-    private static final int HISTORY_SIZE = 0;
-
     @Getter
     SimulatedPhysicsStateContainer physicsStateContainer;
 
@@ -13,6 +11,10 @@ public class ServerBodyDataStore extends SimulatedBodyDataStore {
 
     public ServerBodyDataStore() {
         super();
+    }
+
+    protected int getHistorySize() {
+        return 0;
     }
 
     @Override
@@ -24,7 +26,7 @@ public class ServerBodyDataStore extends SimulatedBodyDataStore {
         }
 
         if (history == null) {
-            history = new HistoricalPhysicsStateContainer(HISTORY_SIZE, newCapacity);
+            history = new HistoricalPhysicsStateContainer(getHistorySize(), newCapacity);
         } else {
             history.allocate(newCapacity);
         }

@@ -9,25 +9,23 @@ package org.clwn.interactivity.core.client.render.sampler;
 
 import net.minecraft.util.Mth;
 import org.clwn.interactivity.core.client.render.MutableRenderPose;
-import org.clwn.interactivity.core.physics.body.store.AbstractBodyDataStore;
-import org.clwn.interactivity.core.physics.body.store.HistoricalPhysicsStateContainer;
+import org.clwn.interactivity.core.client.render.RenderStatePair;
 import org.clwn.interactivity.core.physics.body.store.PhysicsStateContainer;
 import org.joml.Quaternionf;
 
 public class InterpolationSampler implements RenderSampler {
     private final Quaternionf target = new Quaternionf();
 
-    @Override
-    public void sample(AbstractBodyDataStore store, int index, double renderTick, MutableRenderPose out) {
-        PhysicsStateContainer current = store.getPhysicsStateContainer();
+    public void sample(RenderStatePair states, double renderTick, MutableRenderPose out) {
+        PhysicsStateContainer current = states.current;
+        int index = states.currentIndex;
         int currentTick = current.stateTick.get(index);
 
-        HistoricalPhysicsStateContainer history = store.getHistory();
-        PhysicsStateContainer previous = history.getData();
-        int previousIndex = history.indexOf(index, currentTick - 1);
-        int previousTick = previous.stateTick.get(previousIndex);
+        PhysicsStateContainer previous = states.previous;
+        int previousIndex = states.previousIndex;
+        int previousTick = previous == null ? 0 : previous.stateTick.get(previousIndex);
 
-        if (previousTick == 0) {
+        if (previousTick == 0 || previousTick >= currentTick) {
             setFromState(current, index, out);
             return;
         }

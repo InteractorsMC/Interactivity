@@ -79,11 +79,15 @@ public class PhysicsPipelineImpl implements PhysicsPipeline {
     }
 
     public PhysicsWorldImpl createServerPhysicsWorld(ServerLevel level) {
-        PhysicsWorldImpl physicsWorld = new ServerPhysicsWorldImpl(level, physicsSimulationConfig);
+        PhysicsWorldImpl physicsWorld = newServerPhysicsWorld(level);
 
         Interactivity.LOGGER.info("Initializing physics world for level: {}", level.dimension().location());
         registerWorld(level, physicsWorld);
         return physicsWorld;
+    }
+
+    protected ServerPhysicsWorldImpl newServerPhysicsWorld(ServerLevel level) {
+        return new ServerPhysicsWorldImpl(level, physicsSimulationConfig);
     }
 
     /**
@@ -95,15 +99,39 @@ public class PhysicsPipelineImpl implements PhysicsPipeline {
         EventBusImpl.INSTANCE.publishEvent(new PhysicsWorldLifecycleEvent.Created(physicsWorld));
     }
 
+    /**
+     * Register an alias for existing physics world.
+     */
+    protected void registerAlias(Level level, PhysicsWorldImpl physicsWorld) {
+        physicsWorlds.put(level, physicsWorld);
+    }
+
     public void removePhysicsWorld(Level level) {
         PhysicsWorldImpl physicsWorld = physicsWorlds.remove(level);
         if (physicsWorld == null) {
             return;
         }
 
+        if (physicsWorld.getLevel() != level) {
+            onAliasRemoved(level, physicsWorld);
+            return;
+        }
+
+        // Remove all aliases for this physics world
+        physicsWorlds.entrySet().removeIf(entry -> {
+            if (entry.getValue() != physicsWorld) {
+                return false;
+            }
+            onAliasRemoved(entry.getKey(), physicsWorld);
+            return true;
+        });
+
         Interactivity.LOGGER.info("Removing physics world for level: {}", level.dimension().location());
         EventBusImpl.INSTANCE.publishEvent(new PhysicsWorldLifecycleEvent.Removed(physicsWorld));
         physicsWorld.close();
+    }
+
+    protected void onAliasRemoved(Level level, PhysicsWorldImpl physicsWorld) {
     }
 
     // todo: this is not really appropriate place for networking
@@ -114,6 +142,10 @@ public class PhysicsPipelineImpl implements PhysicsPipeline {
     }
 
     private void notifyConfig(PlayerLifecycleEvents.PlayerJoinEvent event) {
+        if (physicsWorlds.get(event.player().serverLevel()) instanceof ServerPhysicsWorldImpl world && world.isLocalPlayer(event.player())) {
+            return;
+        }
+
         Services.PLATFORM_NETWORK.sendPacketToPlayer(
                 event.player(),
                 new S2CPhysicsConfigPacket(physicsSimulationConfig),

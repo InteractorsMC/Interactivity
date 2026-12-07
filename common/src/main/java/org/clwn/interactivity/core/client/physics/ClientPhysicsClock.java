@@ -19,11 +19,12 @@ public class ClientPhysicsClock {
     @Getter
     private boolean synchronised;
 
-    /**
-     * Feeds the tick of a received packet into the estimate.
-     */
     public void onPhysicsUpdate(int physicsTick) {
-        double sample = (double) physicsTick / PhysicsPipelineImpl.INSTANCE.getPhysicsSimulationConfig().tickRate() - System.nanoTime() / 1_000_000_000.0;
+        onPhysicsUpdate(physicsTick, System.nanoTime());
+    }
+
+    public void onPhysicsUpdate(int physicsTick, long sampleNanos) {
+        double sample = (double) physicsTick / PhysicsPipelineImpl.INSTANCE.getPhysicsSimulationConfig().tickRate() - sampleNanos / 1_000_000_000.0;
 
         if (!synchronised || Math.abs(sample - offsetSeconds) > RESYNC_THRESHOLD_SECONDS) {
             offsetSeconds = sample;

@@ -8,9 +8,9 @@
 package org.clwn.interactivity.core.client.render.sampler;
 
 import org.clwn.interactivity.core.client.render.MutableRenderPose;
+import org.clwn.interactivity.core.client.render.RenderStatePair;
 import org.clwn.interactivity.core.config.InteractivityConfig;
 import org.clwn.interactivity.core.physics.PhysicsPipelineImpl;
-import org.clwn.interactivity.core.physics.body.store.AbstractBodyDataStore;
 import org.clwn.interactivity.core.physics.body.store.PhysicsStateContainer;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -20,12 +20,13 @@ public class ExtrapolationSampler extends InterpolationSampler {
     private final Vector3f axis = new Vector3f();
 
     @Override
-    public void sample(AbstractBodyDataStore store, int index, double renderTick, MutableRenderPose out) {
-        PhysicsStateContainer current = store.getPhysicsStateContainer();
+    public void sample(RenderStatePair states, double renderTick, MutableRenderPose out) {
+        PhysicsStateContainer current = states.current;
+        int index = states.currentIndex;
         int currentTick = current.stateTick.get(index);
 
         if (renderTick <= currentTick || current.isActive.get(index) == 0) {
-            super.sample(store, index, renderTick, out);
+            super.sample(states, renderTick, out);
             return;
         }
 

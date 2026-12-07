@@ -13,9 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivity.Interactivity;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.body.BodyType;
-import org.clwn.interactivity.core.client.physics.ClientPhysicsPipelineImpl;
 import org.clwn.interactivity.core.client.physics.body.ClientBodyManager;
-import org.clwn.interactivity.core.client.physics.world.ClientPhysicsWorldInternal;
+import org.clwn.interactivity.core.client.physics.world.RemoteClientPhysicsWorldInternal;
 import org.clwn.interactivity.core.network.packet.s2c.S2CBodyDataPacket;
 import org.clwn.interactivity.core.network.packet.s2c.S2CBodyRemovePacket;
 import org.clwn.interactivity.core.network.packet.s2c.S2CBodySpawnPacket;
@@ -24,6 +23,7 @@ import org.clwn.interactivity.core.physics.PhysicsPipelineImpl;
 import org.clwn.interactivity.core.physics.body.BodyDataCodec;
 import org.clwn.interactivity.core.physics.body.type.BodyTypeRegistryImpl;
 import org.clwn.interactivity.core.physics.network.BodyStateCodec;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -34,12 +34,16 @@ import java.util.UUID;
 public final class ClientBodySyncHandler {
     private ClientBodySyncHandler() {}
 
+    private static @Nullable RemoteClientPhysicsWorldInternal getRemoteWorld() {
+        return getRemoteWorld() instanceof RemoteClientPhysicsWorldInternal world ? world : null;
+    }
+
     public static void handleConfig(S2CPhysicsConfigPacket packet) {
         PhysicsPipelineImpl.INSTANCE.handleConfig(packet);
     }
 
     public static void handleSpawn(S2CBodySpawnPacket packet) {
-        ClientPhysicsWorldInternal world = ClientPhysicsPipelineImpl.INSTANCE.getCurrentPhysicsWorld();
+        RemoteClientPhysicsWorldInternal world = getRemoteWorld();
 
         // In-flight packet of a level the client has already left
         if (world == null || !world.getClientLevel().dimension().equals(packet.dimension())) {
@@ -69,7 +73,7 @@ public final class ClientBodySyncHandler {
     }
 
     public static void handleRemove(S2CBodyRemovePacket packet) {
-        ClientPhysicsWorldInternal world = ClientPhysicsPipelineImpl.INSTANCE.getCurrentPhysicsWorld();
+        RemoteClientPhysicsWorldInternal world = getRemoteWorld();
 
         if (world == null || !world.getClientLevel().dimension().equals(packet.dimension())) {
             return;
@@ -81,7 +85,7 @@ public final class ClientBodySyncHandler {
     }
 
     public static void handleData(S2CBodyDataPacket packet) {
-        ClientPhysicsWorldInternal world = ClientPhysicsPipelineImpl.INSTANCE.getCurrentPhysicsWorld();
+        RemoteClientPhysicsWorldInternal world = getRemoteWorld();
 
         if (world == null || !world.getClientLevel().dimension().equals(packet.dimension())) {
             return;
@@ -102,7 +106,7 @@ public final class ClientBodySyncHandler {
     }
 
     public static void handleStates(int tick, int count, byte[] data, int length) {
-        ClientPhysicsWorldInternal world = ClientPhysicsPipelineImpl.INSTANCE.getCurrentPhysicsWorld();
+        RemoteClientPhysicsWorldInternal world = getRemoteWorld();
         if (world == null) {
             return;
         }

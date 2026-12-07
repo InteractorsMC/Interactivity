@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.clwn.interactivity.core.client.event.lifecycle.ClientLevelLifecycleEvents;
+import org.clwn.interactivity.core.client.event.lifecycle.ClientTickEvents;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,5 +43,10 @@ public class MinecraftMixin {
         if (this.level != null) {
             ClientLevelLifecycleEvents.LEVEL_UNLOAD_EVENT.publish(new ClientLevelLifecycleEvents.ClientLevelEvent(this.level));
         }
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void interactivity$afterTick(CallbackInfo ci) {
+        ClientTickEvents.END.publish(new ClientTickEvents.ClientTickEvent((Minecraft) (Object) this));
     }
 }

@@ -16,18 +16,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.server.IntegratedServer;
-import net.minecraft.server.level.ServerLevel;
 import org.clwn.interactivity.api.client.render.ExtractionContext;
 import org.clwn.interactivity.api.client.render.RenderContext;
 import org.clwn.interactivity.api.client.render.RenderPose;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.util.math.Conversions;
 import org.clwn.interactivity.api.util.math.Vec3d;
-import org.clwn.interactivity.core.physics.PhysicsPipelineImpl;
-import org.clwn.interactivity.core.physics.body.store.SimulatedPhysicsStateContainer;
-import org.clwn.interactivity.core.physics.world.SimulatedPhysicsWorldImpl;
-import org.jetbrains.annotations.Nullable;
+import org.clwn.interactivity.core.client.render.RenderStatePair;
+import org.clwn.interactivity.core.physics.body.store.PhysicsStateContainer;
 
 import java.nio.FloatBuffer;
 import java.util.*;
@@ -53,11 +49,9 @@ public class ShapeDebugRenderer {
             float[] shape,
             RenderPose renderPose,
             Vec3d camera
-            ) {
+    ) {
 
     }
-
-    private @Nullable SimulatedPhysicsWorldImpl physicsWorld;
 
     private ShapeDebugRenderer() {
 
@@ -69,22 +63,14 @@ public class ShapeDebugRenderer {
 
     public void newFrame() {
         debugRenderStateList.clear();
-
-        IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
-        if (server == null) {
-            return;
-        }
-        ServerLevel serverLevel = server.getLevel(Minecraft.getInstance().level.dimension());
-        if (serverLevel == null || !(PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(serverLevel) instanceof SimulatedPhysicsWorldImpl world)) {
-            return;
-        }
-
-        this.physicsWorld = world;
     }
 
-    public void extract(ExtractionContext context, Body body) {
-        int index = physicsWorld.getBodyManager().getBodyDataStore().getIndexByUuid(body.getUuid());
-        SimulatedPhysicsStateContainer container = physicsWorld.getBodyManager().getBodyDataStore().getPhysicsStateContainer();
+    /**
+     * @param states the states the body is drawn from this frame, the bounds are taken from the newest one
+     */
+    public void extract(ExtractionContext context, Body body, RenderStatePair states) {
+        PhysicsStateContainer container = states.current;
+        int index = states.currentIndex;
 
         debugRenderStateList.add(new DebugRenderState(
                 container.aabbMinX.get(index) - context.getCameraPosition().getX(),
@@ -94,27 +80,28 @@ public class ShapeDebugRenderer {
                 container.aabbMaxY.get(index) - context.getCameraPosition().getY(),
                 container.aabbMaxZ.get(index) - context.getCameraPosition().getZ(),
                 container.isActive.get(index) != 0,
-                getShape(body, container.joltBodyId.get(index)),
+                getShape(body),
                 context.getPose(),
                 context.getCameraPosition()
-                ));
+        ));
     }
 
-    private float[] getShape(Body body, int joltBodyId) {
+    /**
+     * Reads the shape from the Jolt system of the body's world, once per body.
+     * The locking interface is used because the world may be stepped by the physics thread right now.
+     */
+    private float[] getShape(Body body) {
         float[] shape = shapes.get(body);
         if (shape != null) {
             return shape;
         }
 
-        // Marks the request as sent until the physics thread answers
-        shapes.put(body, NO_SHAPE);
+        try (BodyLockRead lock = new BodyLockRead(body.getPhysicsWorld().getJoltBridge().getBodyLockInterface(), body.getPhysicsId())) {
+            shape = lock.succeeded() ? readTriangles(lock.getBody().getShape()) : NO_SHAPE;
+        }
 
-        physicsWorld.execute(() -> {
-            try (BodyLockRead lock = new BodyLockRead(physicsWorld.getJoltBridge().getBodyLockInterfaceNoLock(), joltBodyId)) {
-                shapes.put(body, lock.succeeded() ? readTriangles(lock.getBody().getShape()) : NO_SHAPE);
-            }
-        });
-        return NO_SHAPE;
+        shapes.put(body, shape);
+        return shape;
     }
 
     private static float[] readTriangles(ConstShape shape) {

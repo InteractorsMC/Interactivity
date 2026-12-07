@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class ServerBodyManager extends SimulatedBodyManager {
     @Getter
-    protected final ServerBodyDataStore bodyDataStore = new ServerBodyDataStore();
+    protected final ServerBodyDataStore bodyDataStore;
 
     @Getter
     private final BodyChunkTracker chunkTracker = new BodyChunkTracker();
@@ -32,8 +32,13 @@ public class ServerBodyManager extends SimulatedBodyManager {
     private final ServerPhysicsWorldImpl serverWorld;
 
     public ServerBodyManager(ServerPhysicsWorldImpl physicsWorld) {
+        this(physicsWorld, new ServerBodyDataStore());
+    }
+
+    protected ServerBodyManager(ServerPhysicsWorldImpl physicsWorld, ServerBodyDataStore bodyDataStore) {
         super(physicsWorld);
         this.serverWorld = physicsWorld;
+        this.bodyDataStore = bodyDataStore;
     }
 
     @Override

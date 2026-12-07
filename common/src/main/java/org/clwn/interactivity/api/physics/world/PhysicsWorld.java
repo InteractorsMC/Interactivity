@@ -33,4 +33,11 @@ public interface PhysicsWorld extends Executor {
 
     Side getSide();
 
+    /**
+     * Returns read-only access to the Jolt system of this world.
+     * <p>
+     * See {@link ConstJoltBridge} for the threading rules.
+     */
+    ConstJoltBridge getJoltBridge();
+
 }

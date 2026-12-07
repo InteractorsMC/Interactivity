@@ -25,7 +25,6 @@ import org.clwn.interactivity.core.client.render.sampler.ExtrapolationSampler;
 import org.clwn.interactivity.core.client.render.sampler.InterpolationSampler;
 import org.clwn.interactivity.core.client.render.sampler.RenderSampler;
 import org.clwn.interactivity.core.config.InteractivityConfig;
-import org.clwn.interactivity.core.physics.body.store.AbstractBodyDataStore;
 import org.clwn.interactivity.core.physics.body.store.PhysicsStateContainer;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,6 +61,8 @@ public class RenderDispatcher {
     private final RenderSampler interpolationSampler = new InterpolationSampler();
     private final RenderSampler extrapolationSampler = new ExtrapolationSampler();
 
+    private final RenderStatePair statePair = new RenderStatePair();
+
     private final ExtractionContextImpl extractionContext = new ExtractionContextImpl();
     private final RenderContextImpl renderContext = new RenderContextImpl();
 
@@ -79,14 +80,18 @@ public class RenderDispatcher {
 
         activeSlotCount = 0;
 
-        ClientPhysicsWorldInternal world = ClientPhysicsPipelineImpl.INSTANCE.getCurrentPhysicsWorld();
-        if (world == null || !world.getClock().isSynchronised()) {
+        ClientPhysicsWorldInternal world = ClientPhysicsPipelineImpl.INSTANCE.getCurrentClientPhysicsWorld();
+        if (world == null || !world.isRunning()) {
             return;
         }
 
-        AbstractBodyDataStore store = world.getBodyManager().getBodyDataStore();
-        PhysicsStateContainer container = store.getPhysicsStateContainer();
-        int slotCount = store.getSlotCount();
+        world.prepareRender();
+        if (!world.getClock().isSynchronised()) {
+            return;
+        }
+
+        RenderStateView view = world.getRenderStateView();
+        int slotCount = view.getSlotCount();
         ensureSlots(slotCount);
         activeSlotCount = slotCount;
 
@@ -101,7 +106,7 @@ public class RenderDispatcher {
 
         for (int i = 0; i < slotCount; i++) {
             RenderSlot slot = slots[i];
-            Body body = container.bodies[i];
+            Body body = view.getBody(i);
 
             slot.visible = false;
 
@@ -115,25 +120,31 @@ public class RenderDispatcher {
                 slot.body = body;
                 slot.renderer = getRenderer(body);
                 slot.state = slot.renderer == null ? null : slot.renderer.createState();
+
             }
 
             if (slot.renderer == null) {
                 continue;
             }
 
-            sampler.sample(store, i, renderTick, slot.pose);
+            boolean resolved = view.resolve(i, statePair);
+            if (!resolved) {
+                continue;
+            }
 
-            if (!isVisible(container, i, slot.pose, context.frustum())) {
+            sampler.sample(statePair, renderTick, slot.pose);
+
+            if (!isVisible(statePair.current, statePair.currentIndex, slot.pose, context.frustum())) {
                 continue;
             }
 
             extractionContext.setPose(slot.pose);
-            extractionContext.setPackedLight(LevelRenderer.getLightColor(world.getLevel(), reusableBlockPos.set(slot.pose.x, slot.pose.y, slot.pose.z)));
+            extractionContext.setPackedLight(LevelRenderer.getLightColor(world.getClientLevel(), reusableBlockPos.set(slot.pose.x, slot.pose.y, slot.pose.z)));
             slot.renderer.extract(extractionContext, body, slot.state);
             slot.visible = true;
 
             if (ShapeDebugRenderer.INSTANCE.isEnabled()) {
-                ShapeDebugRenderer.INSTANCE.extract(extractionContext, body);
+                ShapeDebugRenderer.INSTANCE.extract(extractionContext, body, statePair);
             }
         }
     }

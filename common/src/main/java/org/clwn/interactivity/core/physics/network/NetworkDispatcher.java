@@ -72,6 +72,10 @@ public class NetworkDispatcher implements BodyChunkListener {
         List<PlayerView> views = new ArrayList<>(players.size());
 
         for (ServerPlayer player : players) {
+            if (world.isLocalPlayer(player)) {
+                continue;
+            }
+
             views.add(new PlayerView(player.getUUID(), player, player.getChunkTrackingView()));
         }
 

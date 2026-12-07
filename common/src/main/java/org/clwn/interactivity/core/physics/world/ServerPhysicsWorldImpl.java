@@ -15,6 +15,7 @@ import com.github.stephengold.joltjni.enumerate.EActivation;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
 import lombok.Getter;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
@@ -39,7 +40,7 @@ public class ServerPhysicsWorldImpl extends SimulatedPhysicsWorldImpl implements
     protected final ServerLevel serverLevel;
 
     @Getter
-    protected final ServerBodyManager bodyManager = new ServerBodyManager(this);
+    protected final ServerBodyManager bodyManager;
 
     @Getter
     protected final NetworkDispatcher networkDispatcher;
@@ -52,6 +53,7 @@ public class ServerPhysicsWorldImpl extends SimulatedPhysicsWorldImpl implements
     public ServerPhysicsWorldImpl(ServerLevel level, PhysicsSimulationConfig physicsSimulationConfig) {
         super(level, physicsSimulationConfig);
         this.serverLevel = level;
+        this.bodyManager = createBodyManager();
         this.networkDispatcher = new NetworkDispatcher(this);
         this.saveManager = new SaveManager(this, DimensionType
                 .getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT))
@@ -61,6 +63,10 @@ public class ServerPhysicsWorldImpl extends SimulatedPhysicsWorldImpl implements
 
         bodyManager.getChunkTracker().registerListener(networkDispatcher);
         bodyManager.getChunkTracker().registerListener(saveManager);
+    }
+
+    protected ServerBodyManager createBodyManager() {
+        return new ServerBodyManager(this);
     }
 
     @Override
@@ -106,6 +112,13 @@ public class ServerPhysicsWorldImpl extends SimulatedPhysicsWorldImpl implements
         saveManager.close(Thread.currentThread() == workingThread);
 
         super.close();
+    }
+
+    /**
+     * If the player is the host of a singleplayer or LAN world, they render this world themselves and do not need to receive updates.
+     */
+    public boolean isLocalPlayer(ServerPlayer player) {
+        return false;
     }
 
     @Override

@@ -14,6 +14,10 @@ import org.clwn.interactivity.api.physics.body.Body;
 public interface BodyRenderer<S> {
     S createState();
 
+    /**
+     * Extract data to state for further rendering.
+     * @implSpec Take the pose from {@link ExtractionContext#getPose()} instead of the body getters
+     */
     void extract(
             ExtractionContext context,
             Body body,

@@ -8,6 +8,7 @@
  */
 package org.clwn.interactivity.core.physics.body.store;
 
+import com.github.stephengold.joltjni.Jolt;
 import lombok.Getter;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.util.math.Quat;
@@ -134,6 +135,11 @@ public class PhysicsStateContainer {
     public final IntBuffer stateTick;
 
     /**
+     * Jolt body id of each slot, {@link Jolt#cInvalidBodyId} when the slot has no Jolt body yet.
+     */
+    public final IntBuffer joltBodyId;
+
+    /**
      * Reference to the high-level {@link Body} wrapper objects for each slot.
      */
     public final Body[] bodies;
@@ -190,10 +196,12 @@ public class PhysicsStateContainer {
 
         this.networkId = ByteBuffer.allocateDirect(capacity * Integer.BYTES).order(ByteOrder.nativeOrder()).asIntBuffer();
         this.stateTick = ByteBuffer.allocateDirect(capacity * Integer.BYTES).order(ByteOrder.nativeOrder()).asIntBuffer();
+        this.joltBodyId = ByteBuffer.allocateDirect(capacity * Integer.BYTES).order(ByteOrder.nativeOrder()).asIntBuffer();
 
         for (int i = 0; i < capacity; i++) {
             this.rotW.put(i, 1f);
             this.networkId.put(i, -1);
+            this.joltBodyId.put(i, Jolt.cInvalidBodyId);
         }
 
         this.bodies = new Body[capacity];
@@ -253,6 +261,7 @@ public class PhysicsStateContainer {
 
         BufferUtils.copyIntBuffer(this.networkId, srcOffset, other.networkId, dstOffset, length);
         BufferUtils.copyIntBuffer(this.stateTick, srcOffset, other.stateTick, dstOffset, length);
+        BufferUtils.copyIntBuffer(this.joltBodyId, srcOffset, other.joltBodyId, dstOffset, length);
 
         System.arraycopy(this.bodies, srcOffset, other.bodies, dstOffset, length);
     }
@@ -298,6 +307,7 @@ public class PhysicsStateContainer {
 
         this.networkId.put(index, -1);
         this.stateTick.put(index, 0);
+        this.joltBodyId.put(index, Jolt.cInvalidBodyId);
     }
 
     /**

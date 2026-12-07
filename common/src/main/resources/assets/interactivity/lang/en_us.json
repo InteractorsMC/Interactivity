@@ -7,7 +7,9 @@
 
   "interactivity.midnightconfig.category.physics": "Physics",
   "interactivity.midnightconfig.isClientSidePredictionEnabled": "Enable client-side prediction",
-  "interactivity.midnightconfig.isClientSidePredictionEnabled.tooltip": "If client were started with client-side prediction disabled and you want to enable it, you should restart the game.",
+  "interactivity.midnightconfig.isClientSidePredictionEnabled.tooltip": "THIS SETTING IS NOT IMPLEMENTED YET! CHANGING IT DOES NOTHING\nIf client were started with client-side prediction disabled and you want to enable it, you should restart the game.",
+  "interactivity.midnightconfig.integratedPhysicsWorld": "Integrated physics world",
+  "interactivity.midnightconfig.integratedPhysicsWorld.tooltip": "In singleplayer and when hosting a LAN world, use the server physics world directly instead of synchronizing a second one over the network. Applied when a world is opened.",
   "interactivity.midnightconfig.maxCoresAmount": "Physics simulation cores",
   "interactivity.midnightconfig.maxCoresAmount.tooltip": "The maximum number of CPU cores to use for physics simulation per world. If more than available cores, uses all available cores. Default to maximum available cores.",
 

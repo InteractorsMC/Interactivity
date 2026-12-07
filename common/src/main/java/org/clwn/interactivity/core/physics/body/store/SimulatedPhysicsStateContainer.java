@@ -1,6 +1,5 @@
 package org.clwn.interactivity.core.physics.body.store;
 
-import com.github.stephengold.joltjni.Jolt;
 import lombok.Getter;
 import lombok.Setter;
 import org.clwn.interactivity.core.util.buffer.BufferUtils;
@@ -38,11 +37,6 @@ public class SimulatedPhysicsStateContainer extends PhysicsStateContainer {
     private int dirtyCount;
 
     /**
-     * Jolt body id of each slot, {@link Jolt#cInvalidBodyId} when the slot has no Jolt body yet.
-     */
-    public final IntBuffer joltBodyId;
-
-    /**
      * Packed chunk position ({@link net.minecraft.world.level.ChunkPos#asLong}) each body is currently tracked in.
      */
     public final LongBuffer chunkKey;
@@ -51,11 +45,9 @@ public class SimulatedPhysicsStateContainer extends PhysicsStateContainer {
         super(capacity);
         this.isDirty = ByteBuffer.allocateDirect(capacity).order(ByteOrder.nativeOrder());
         this.dirtyIndices = ByteBuffer.allocateDirect(capacity * Integer.BYTES).order(ByteOrder.nativeOrder()).asIntBuffer();
-        this.joltBodyId = ByteBuffer.allocateDirect(capacity * Integer.BYTES).order(ByteOrder.nativeOrder()).asIntBuffer();
         this.chunkKey = ByteBuffer.allocateDirect(capacity * Long.BYTES).order(ByteOrder.nativeOrder()).asLongBuffer();
 
         for (int i = 0; i < capacity; i++) {
-            this.joltBodyId.put(i, Jolt.cInvalidBodyId);
             this.chunkKey.put(i, Long.MAX_VALUE);
         }
     }
@@ -84,7 +76,6 @@ public class SimulatedPhysicsStateContainer extends PhysicsStateContainer {
         super.reset(index);
 
         this.isDirty.put(index, (byte) 0);
-        this.joltBodyId.put(index, Jolt.cInvalidBodyId);
         this.chunkKey.put(index, Long.MAX_VALUE);
     }
 }

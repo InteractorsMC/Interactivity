@@ -8,6 +8,11 @@
 package org.clwn.interactivity.core.client.physics.body;
 
 import com.github.stephengold.joltjni.Jolt;
+import com.github.stephengold.joltjni.Quat;
+import com.github.stephengold.joltjni.RVec3;
+import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.enumerate.EActivation;
+import com.github.stephengold.joltjni.enumerate.EMotionType;
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
@@ -58,6 +63,51 @@ public class EstimatedClientBodyManager extends AbstractBodyManager implements C
         bodyDataStore.getHistory().write(index, container);
 
         bodyDataStore.getNetworkIdToIndex().put(networkId, index);
+
+        addJoltBody(body, index, container);
+    }
+
+    /**
+     * Adds a kinematic copy of the body to the Jolt system of the world, so it can be found by queries.
+     */
+    private void addJoltBody(Body body, int index, PhysicsStateContainer container) {
+        int joltBodyId = physicsWorld.getJoltBridge().createAndAddJoltRigidBody(
+                body,
+                new RVec3(container.posX.get(index), container.posY.get(index), container.posZ.get(index)),
+                new Quat(container.rotX.get(index), container.rotY.get(index), container.rotZ.get(index), container.rotW.get(index)),
+                new Vec3(),
+                new Vec3(),
+                EActivation.DontActivate,
+                EMotionType.Kinematic
+        );
+
+        if (joltBodyId == -1) {
+            return;
+        }
+
+        container.joltBodyId.put(index, joltBodyId);
+        joltIdToBody.put(joltBodyId, body);
+        physicsWorld.markBroadPhaseDirty();
+    }
+
+    private void removeJoltBody(int index) {
+        PhysicsStateContainer container = bodyDataStore.getPhysicsStateContainer();
+        int joltBodyId = container.joltBodyId.get(index);
+        if (joltBodyId == Jolt.cInvalidBodyId) {
+            return;
+        }
+
+        joltIdToBody.remove(joltBodyId);
+        physicsWorld.getJoltBridge().destroyJoltBody(joltBodyId);
+        physicsWorld.markBroadPhaseDirty();
+    }
+
+    /**
+     * Drops every body. The Jolt bodies are freed together with the Jolt system of the world.
+     */
+    public void close() {
+        bodyDataStore.clear();
+        joltIdToBody.clear();
     }
 
     @Override
@@ -66,6 +116,8 @@ public class EstimatedClientBodyManager extends AbstractBodyManager implements C
         if (index == -1) {
             return;
         }
+
+        removeJoltBody(index);
 
         UUID uuid = bodyDataStore.getUuidByIndex(index);
         if (uuid != null) {
@@ -89,6 +141,17 @@ public class EstimatedClientBodyManager extends AbstractBodyManager implements C
 
         state.applyTo(container, index);
         container.stateTick.put(index, tick);
+
+        int joltBodyId = container.joltBodyId.get(index);
+        if (joltBodyId != Jolt.cInvalidBodyId) {
+            physicsWorld.getJoltBridge().getBodyInterface().setPositionAndRotation(
+                    joltBodyId,
+                    container.posX.get(index), container.posY.get(index), container.posZ.get(index),
+                    container.rotX.get(index), container.rotY.get(index), container.rotZ.get(index), container.rotW.get(index),
+                    EActivation.DontActivate
+            );
+            physicsWorld.markBroadPhaseDirty();
+        }
     }
 
     @Override
@@ -110,15 +173,5 @@ public class EstimatedClientBodyManager extends AbstractBodyManager implements C
     @Override
     public void removeBody(UUID id, RemovalReason removalReason) {
         throw new UnsupportedOperationException("Bodies of a non-simulated client world can only be removed by the server");
-    }
-
-    @Override
-    public Body getBodyByJoltId(int joltBodyId) {
-        return null;
-    }
-
-    @Override
-    public int getJoltBodyId(UUID id) {
-        return Jolt.cInvalidBodyId;
     }
 }

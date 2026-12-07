@@ -26,13 +26,25 @@ public abstract class PhysicsWorldImpl implements PhysicsWorld {
     @Getter
     protected final Level level;
 
-    public PhysicsWorldImpl(Level level) {
+    protected final PhysicsSimulation physicsSimulation;
+
+    public PhysicsWorldImpl(Level level, PhysicsSimulationConfig physicsSimulationConfig) {
         this.level = level;
+        this.physicsSimulation = new PhysicsSimulation(physicsSimulationConfig);
     }
 
-    public abstract void init();
+    public void init() {
+        this.physicsSimulation.init();
+    }
 
-    public abstract void close();
+    public void close() {
+        this.physicsSimulation.close();
+    }
+
+    @Override
+    public JoltBridgeImpl getJoltBridge() {
+        return this.physicsSimulation.getJoltBridge();
+    }
 
     public abstract AbstractBodyManager getBodyManager();
 

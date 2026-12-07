@@ -11,15 +11,19 @@ import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.clwn.interactivity.api.client.physics.world.EstimatedClientPhysicsWorld;
+import org.clwn.interactivity.core.client.event.lifecycle.ClientTickEvents;
 import org.clwn.interactivity.core.client.physics.ClientPhysicsClock;
 import org.clwn.interactivity.core.client.physics.body.EstimatedClientBodyManager;
+import org.clwn.interactivity.core.client.render.RenderStateView;
+import org.clwn.interactivity.core.event.internal.Event;
+import org.clwn.interactivity.core.physics.PhysicsPipelineImpl;
 import org.clwn.interactivity.core.physics.world.PhysicsWorldImpl;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Client world that does not simulate anything.
  */
-public class EstimatedClientPhysicsWorldImpl extends PhysicsWorldImpl implements EstimatedClientPhysicsWorld, ClientPhysicsWorldInternal {
+public class EstimatedClientPhysicsWorldImpl extends PhysicsWorldImpl implements EstimatedClientPhysicsWorld, RemoteClientPhysicsWorldInternal {
     @Getter
     private final ClientLevel clientLevel;
 
@@ -29,23 +33,53 @@ public class EstimatedClientPhysicsWorldImpl extends PhysicsWorldImpl implements
     @Getter
     private final ClientPhysicsClock clock = new ClientPhysicsClock();
 
+    private Event.Subscription tickSubscription;
+
+    private boolean broadPhaseDirty;
+
+
     public EstimatedClientPhysicsWorldImpl(ClientLevel level) {
-        super(level);
+        super(level, PhysicsPipelineImpl.INSTANCE.getPhysicsSimulationConfig());
         this.clientLevel = level;
         this.bodyManager = new EstimatedClientBodyManager(this);
     }
 
     @Override
     public void init() {
+        super.init();
+        this.tickSubscription = ClientTickEvents.END.subscribe(event -> optimizeBroadPhase());
         this.isRunning = true;
     }
 
     @Override
     public void close() {
         this.isRunning = false;
-        this.bodyManager.getBodyDataStore().clear();
+        if (this.tickSubscription != null) {
+            this.tickSubscription.close();
+            this.tickSubscription = null;
+        }
+        this.bodyManager.close();
+        super.close();
     }
 
+    @Override
+    public RenderStateView getRenderStateView() {
+        return bodyManager.getBodyDataStore();
+    }
+
+    public void markBroadPhaseDirty() {
+        this.broadPhaseDirty = true;
+    }
+
+    private void optimizeBroadPhase() {
+        if (!broadPhaseDirty) {
+            return;
+        }
+        broadPhaseDirty = false;
+        getJoltBridge().getPhysicsSystem().optimizeBroadPhase();
+    }
+
+    @Override
     public void onServerTick(int serverTick) {
         if (serverTick <= this.tick) {
             return;

@@ -21,6 +21,9 @@ public class InteractivityConfig extends MidnightConfig {
     @Entry(category = PHYSICS)
     public static boolean isClientSidePredictionEnabled = true;
 
+    @Entry(category = PHYSICS)
+    public static boolean integratedPhysicsWorld = true;
+
     @Entry(
             category = PHYSICS,
             min = 20,

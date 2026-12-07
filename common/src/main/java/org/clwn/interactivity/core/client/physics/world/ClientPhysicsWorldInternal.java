@@ -7,18 +7,18 @@
  */
 package org.clwn.interactivity.core.client.physics.world;
 
-import net.minecraft.client.multiplayer.ClientLevel;
 import org.clwn.interactivity.api.client.physics.world.ClientPhysicsWorld;
 import org.clwn.interactivity.core.client.physics.ClientPhysicsClock;
-import org.clwn.interactivity.core.client.physics.body.ClientBodyManager;
-import org.clwn.interactivity.core.physics.body.AbstractBodyManager;
+import org.clwn.interactivity.core.client.render.RenderStateView;
 
 public interface ClientPhysicsWorldInternal extends ClientPhysicsWorld {
-    ClientLevel getClientLevel();
-
     ClientPhysicsClock getClock();
 
-    <T extends AbstractBodyManager & ClientBodyManager> T getBodyManager();
+    RenderStateView getRenderStateView();
 
-    void onServerTick(int serverTick);
+    /**
+     * Called at the start of every frame, before {@link #getClock()} and {@link #getRenderStateView()} are used.
+     */
+    default void prepareRender() {
+    }
 }

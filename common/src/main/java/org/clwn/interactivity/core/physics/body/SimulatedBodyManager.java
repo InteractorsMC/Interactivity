@@ -13,7 +13,6 @@ import com.github.stephengold.joltjni.enumerate.EMotionType;
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import org.clwn.interactivity.Interactivity;
 import org.clwn.interactivity.api.physics.body.AddReason;
 import org.clwn.interactivity.api.physics.body.Body;
@@ -23,7 +22,6 @@ import org.clwn.interactivity.core.physics.body.store.SimulatedBodyDataStore;
 import org.clwn.interactivity.core.physics.body.store.SimulatedPhysicsStateContainer;
 import org.clwn.interactivity.core.physics.body.type.BodyTypeImpl;
 import org.clwn.interactivity.core.physics.world.SimulatedPhysicsWorldImpl;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -31,9 +29,6 @@ import java.util.function.Consumer;
 
 public abstract class SimulatedBodyManager extends AbstractBodyManager {
     protected final SimulatedPhysicsWorldImpl simulatedWorld;
-
-    // not sure if it should be datastore/container or bodymanager
-    private final Int2ObjectOpenHashMap<Body> joltIdToBody = new Int2ObjectOpenHashMap<>();
 
     public SimulatedBodyManager(SimulatedPhysicsWorldImpl physicsWorld) {
         super(physicsWorld);
@@ -175,17 +170,6 @@ public abstract class SimulatedBodyManager extends AbstractBodyManager {
         }
 
         store.removeBody(uuid);
-    }
-
-    @Override
-    public @Nullable Body getBodyByJoltId(int joltBodyId) {
-        return joltIdToBody.get(joltBodyId);
-    }
-
-    public int getJoltBodyId(UUID id) {
-        int index = getBodyDataStore().getIndexByUuid(id);
-        return index == -1 ? Jolt.cInvalidBodyId : getBodyDataStore().getPhysicsStateContainer().joltBodyId.get(index);
-
     }
 
     protected void onBodyAdd(Body body, int index, AddReason addReason) {

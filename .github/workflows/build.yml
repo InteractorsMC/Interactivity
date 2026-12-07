@@ -19,53 +19,7 @@ defaults:
 
 jobs:
   natives:
-    name: Natives (${{ matrix.platform }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux-x86_64
-            os: ubuntu-22.04
-            file: libinteractivity_natives.so
-          - platform: linux-aarch64
-            os: ubuntu-22.04-arm
-            file: libinteractivity_natives.so
-          - platform: windows-x86_64
-            os: windows-latest
-            file: interactivity_natives.dll
-          - platform: macos-x86_64
-            os: macos-15-intel
-            file: libinteractivity_natives.dylib
-          - platform: macos-aarch64
-            os: macos-latest
-            file: libinteractivity_natives.dylib
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Compile natives
-        run: ./gradlew :natives:compileNatives
-
-      - name: Verify native library
-        run: |
-          lib="natives/src/main/resources/natives/${{ matrix.platform }}/${{ matrix.file }}"
-          if [ ! -f "$lib" ]; then
-            echo "::error::Native library was not built: $lib"
-            exit 1
-          fi
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-${{ matrix.platform }}
-          path: natives/src/main/resources/natives/
-          if-no-files-found: error
+    uses: ./.github/workflows/natives.yml
 
   build:
     name: Build mod

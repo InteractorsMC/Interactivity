@@ -60,3 +60,7 @@ tasks.jar {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+publishMods {
+    file = tasks.jar.flatMap { it.archiveFile }
+}

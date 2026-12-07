@@ -64,3 +64,9 @@ tasks.remapJar {
     dependsOn(tasks.shadowJar)
     inputFile.set(tasks.shadowJar.flatMap { it.archiveFile })
 }
+
+publishMods {
+    file = tasks.remapJar.flatMap { it.archiveFile }
+    modrinth { requires("fabric-api") }
+    curseforge { requires("fabric-api") }
+}

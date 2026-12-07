@@ -3,6 +3,7 @@ import io.freefair.gradle.plugins.lombok.tasks.Delombok
 plugins {
     id("multiloader-common")
     id("com.gradleup.shadow")
+    id("multiloader-publish")
 }
 
 val shade = configurations.create("shade") {
@@ -63,4 +64,32 @@ tasks.shadowJar {
 // Shadow adds its intermediate jar to the java component; only the final jar should be published
 (components["java"] as AdhocComponentWithVariants).withVariantsFromConfiguration(configurations["shadowRuntimeElements"]) {
     skip()
+}
+
+publishMods {
+    val loaderName = when (project.name) {
+        "neoforge" -> "NeoForge"
+        else -> project.name.replaceFirstChar { it.uppercase() }
+    }
+    version = "${commonMod.version}+${project.name}"
+    displayName = "${commonMod.name} ${commonMod.version} ($loaderName)"
+    modLoaders.add(project.name)
+
+    modrinth {
+        accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+        projectId = providers.gradleProperty("publish.modrinth")
+        minecraftVersions.add(commonMod.dep("minecraft"))
+    }
+    curseforge {
+        accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
+        projectId = providers.gradleProperty("publish.curseforge")
+        minecraftVersions.add(commonMod.dep("minecraft"))
+        javaVersions.add(JavaVersion.toVersion(commonMod.prop("java.version")))
+        client = true
+        server = true
+    }
+    github {
+        accessToken = providers.environmentVariable("GITHUB_TOKEN")
+        parent(rootProject.tasks.named("publishGithub"))
+    }
 }

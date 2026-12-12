@@ -17,5 +17,10 @@ public enum RemovalReason {
     /**
      * The body is being removed from memory because its chunk is unloading. Persistence is handled separately.
      */
-    UNLOAD
+    UNLOAD,
+
+    /**
+     * The body is being removed on estimated client because any reason.
+     */
+    UNTRACKED
 }

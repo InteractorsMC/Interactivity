@@ -16,5 +16,10 @@ public enum AddReason {
     /**
      * The body was saved before and is restored because its chunks loaded.
      */
-    LOADED
+    LOADED,
+
+    /**
+     * The body is being added on estimated client because any reason.
+     */
+    TRACKED,
 }

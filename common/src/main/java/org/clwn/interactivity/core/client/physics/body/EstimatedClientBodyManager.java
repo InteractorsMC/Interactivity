@@ -17,6 +17,7 @@ import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import lombok.Getter;
+import org.clwn.interactivity.api.physics.body.AddReason;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.body.BodyType;
 import org.clwn.interactivity.api.physics.body.RemovalReason;
@@ -65,6 +66,8 @@ public class EstimatedClientBodyManager extends AbstractBodyManager implements C
         bodyDataStore.getNetworkIdToIndex().put(networkId, index);
 
         addJoltBody(body, index, container);
+
+        onBodyAdd(body, index, AddReason.TRACKED);
     }
 
     /**
@@ -116,6 +119,8 @@ public class EstimatedClientBodyManager extends AbstractBodyManager implements C
         if (index == -1) {
             return;
         }
+
+        onBodyRemove(bodyDataStore.getPhysicsStateContainer().bodies[index], index, RemovalReason.UNTRACKED);
 
         removeJoltBody(index);
 

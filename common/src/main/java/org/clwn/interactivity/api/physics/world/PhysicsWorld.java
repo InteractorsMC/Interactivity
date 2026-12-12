@@ -8,6 +8,7 @@
 package org.clwn.interactivity.api.physics.world;
 
 import net.minecraft.world.level.Level;
+import org.clwn.interactivity.api.physics.body.ConstBodyManager;
 import org.clwn.interactivity.api.physics.body.PhysicsStateAccessor;
 import org.clwn.interactivity.api.util.Side;
 
@@ -40,4 +41,5 @@ public interface PhysicsWorld extends Executor {
      */
     ConstJoltBridge getJoltBridge();
 
+    ConstBodyManager getBodyManager();
 }

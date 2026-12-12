@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0-SNAPSHOT
+## 0.2.1
+
+### Changed
+- Every physics world now comes with `ConstBodyManager`, read-only body manager.
+
+## 0.2.0
 
 ### Added
 - Every physics world now owns a Jolt `PhysicsSystem`. A read-only `ConstJoltBridge` is available on every `PhysicsWorld`; the mutable `JoltBridge` stays on `SimulatedPhysicsWorld`. The client world mirrors server bodies as kinematic bodies.

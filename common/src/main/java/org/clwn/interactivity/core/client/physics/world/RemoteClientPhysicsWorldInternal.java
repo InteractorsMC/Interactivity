@@ -14,7 +14,8 @@ import org.clwn.interactivity.core.physics.body.AbstractBodyManager;
  * A client world that receives its bodies from the server over the network.
  */
 public interface RemoteClientPhysicsWorldInternal extends ClientPhysicsWorldInternal {
-    <T extends AbstractBodyManager & ClientBodyManager> T getBodyManager();
+    @Override
+    ClientBodyManager getBodyManager();
 
     void onServerTick(int serverTick);
 }

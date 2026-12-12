@@ -15,6 +15,7 @@ import org.clwn.interactivity.api.util.Side;
 
 public interface ServerPhysicsWorld extends SimulatedPhysicsWorld {
     ServerLevel getServerLevel();
+    @Override
     BodyManager getBodyManager();
     ConstraintManager getConstraintManager();
     ContactManager getContactManager();

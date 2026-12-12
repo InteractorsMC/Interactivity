@@ -109,9 +109,4 @@ public class BlockRigidBody extends Body {
                 level.playSound(null, x, y, z, soundType.getHitSound(), SoundSource.BLOCKS, volume, soundType.getPitch())
         );
     }
-
-    @SubscribeEvent
-    public void onBodyEvent(BodyEvent bodyEvent) {
-        Interactivity.LOGGER.info("Body event {} called for {}", bodyEvent.getClass().getSimpleName(), bodyEvent.getBody().getClass().getSimpleName());
-    }
 }

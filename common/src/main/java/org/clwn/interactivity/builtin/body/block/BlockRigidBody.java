@@ -14,14 +14,15 @@ package org.clwn.interactivity.builtin.body.block;
 import com.github.stephengold.joltjni.BodyCreationSettings;
 import com.github.stephengold.joltjni.BoxShapeSettings;
 import com.github.stephengold.joltjni.ShapeSettings;
-import com.github.stephengold.joltjni.Vec3;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import lombok.Getter;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -29,35 +30,49 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.clwn.interactivity.Interactivity;
 import org.clwn.interactivity.api.event.ContactNotifierEvent;
 import org.clwn.interactivity.api.physics.ObjectLayer;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.body.BodyType;
 import org.clwn.interactivity.api.physics.body.RigidBodyFactory;
-import org.clwn.interactivity.api.physics.event.body.BodyEvent;
-import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.event.contact.ContactAddedEvent;
 import org.clwn.interactivity.api.physics.world.PhysicsWorld;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.UUID;
 
 public class BlockRigidBody extends Body {
     private static final String BLOCK_STATE_KEY = "block_state";
 
+    private static final String SIZE_KEY = "size";
+
+    /**
+     * Jolt rejects boxes with a half extent below its default convex radius (0.05).
+     */
+    private static final float MIN_SIZE = 0.1f;
+    private static final float MAX_SIZE = 32.0f;
+
     private static final float IMPACT_SOUND_SPEED = 4.0f;
 
     @Getter
     private volatile BlockState blockState = Blocks.STONE.defaultBlockState();
+
+    /**
+     * Edge lengths in blocks. Fixed once the body was added to the world.
+     */
+    @Getter
+    private volatile Vector3fc size = new Vector3f(1.0f);
 
     public BlockRigidBody(BodyType<? extends Body> type, PhysicsWorld world, UUID uuid) {
         super(type, world, uuid);
     }
 
     public static int createJoltBody(Body body, RigidBodyFactory factory) {
+        Vector3fc size = ((BlockRigidBody) body).size;
         try (
-                ShapeSettings shapeSettings = new BoxShapeSettings(new Vec3(0.5f, 0.5f, 0.5f));
+                ShapeSettings shapeSettings = new BoxShapeSettings(size.x() * 0.5f, size.y() * 0.5f, size.z() * 0.5f);
                 BodyCreationSettings bcs = new BodyCreationSettings()
         ) {
             bcs.setMotionType(EMotionType.Dynamic);
@@ -72,26 +87,57 @@ public class BlockRigidBody extends Body {
     }
 
     public static void writeData(Body body, FriendlyByteBuf buf) {
-        buf.writeNbt(NbtUtils.writeBlockState(((BlockRigidBody) body).blockState));
+        BlockRigidBody block = (BlockRigidBody) body;
+        buf.writeNbt(NbtUtils.writeBlockState(block.blockState));
+        buf.writeVector3f(new Vector3f(block.size));
     }
 
     public static void readData(Body body, FriendlyByteBuf buf) {
+        BlockRigidBody block = (BlockRigidBody) body;
         CompoundTag tag = buf.readNbt();
         if (tag != null) {
-            ((BlockRigidBody) body).blockState = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
+            block.blockState = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
+        }
+
+        if (buf.isReadable()) {
+            block.size = buf.readVector3f();
         }
     }
 
     public static void configureSummon(Body body, CompoundTag data) {
-        if (!data.contains(BLOCK_STATE_KEY, Tag.TAG_STRING)) {
-            return;
+        BlockRigidBody block = (BlockRigidBody) body;
+
+        if (data.contains(BLOCK_STATE_KEY, Tag.TAG_STRING)) {
+            try {
+                block.blockState = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), data.getString(BLOCK_STATE_KEY), false).blockState();
+            } catch (CommandSyntaxException e) {
+                throw new IllegalArgumentException(e.getMessage(), e);
+            }
         }
 
-        try {
-            ((BlockRigidBody) body).blockState = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), data.getString(BLOCK_STATE_KEY), false).blockState();
-        } catch (CommandSyntaxException e) {
-            throw new IllegalArgumentException(e.getMessage(), e);
+        Tag size = data.get(SIZE_KEY);
+        if (size != null) {
+            block.size = parseSize(size);
         }
+    }
+
+    private static Vector3fc parseSize(Tag tag) {
+        if (tag instanceof CollectionTag<?> list && list.size() == 3) {
+            return new Vector3f(parseEdge(list.get(0)), parseEdge(list.get(1)), parseEdge(list.get(2)));
+        }
+        return new Vector3f(parseEdge(tag));
+    }
+
+    private static float parseEdge(Tag tag) {
+        if (!(tag instanceof NumericTag number)) {
+            throw new IllegalArgumentException("size must be a number or a list of 3 numbers");
+        }
+
+        float edge = number.getAsFloat();
+        if (!(edge >= MIN_SIZE && edge <= MAX_SIZE)) {
+            throw new IllegalArgumentException("size must be between " + MIN_SIZE + " and " + MAX_SIZE);
+        }
+        return edge;
     }
 
     @ContactNotifierEvent(minApproachSpeed = IMPACT_SOUND_SPEED)

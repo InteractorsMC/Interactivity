@@ -23,6 +23,7 @@ import org.clwn.interactivity.api.client.render.ExtractionContext;
 import org.clwn.interactivity.api.client.render.RenderContext;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.util.math.Conversions;
+import org.joml.Vector3fc;
 
 public class BlockRenderer implements BodyRenderer<BlockRenderer.BlockRenderState> {
     @Override
@@ -33,6 +34,7 @@ public class BlockRenderer implements BodyRenderer<BlockRenderer.BlockRenderStat
     @Override
     public void extract(ExtractionContext context, Body body, BlockRenderState state) {
         state.blockState = ((BlockRigidBody) body).getBlockState();
+        state.size = ((BlockRigidBody) body).getSize();
         ClientLevel level = ((ClientPhysicsWorld) body.getPhysicsWorld()).getClientLevel();
         int color = Minecraft.getInstance().getBlockColors().getColor(state.blockState, level, BlockPos.containing(Conversions.toMinecraft(context.getPose().getPosition())), 0);
         state.r = (color >> 16 & 255) / 255.0f;
@@ -43,6 +45,7 @@ public class BlockRenderer implements BodyRenderer<BlockRenderer.BlockRenderStat
 
     @Override
     public void submit(BlockRenderState state, RenderContext context) {
+        context.lowLevel().getPoseStack().scale(state.size.x(), state.size.y(), state.size.z());
         context.lowLevel().getPoseStack().translate(-0.5, -0.5, -0.5);
 
         Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(
@@ -62,6 +65,7 @@ public class BlockRenderer implements BodyRenderer<BlockRenderer.BlockRenderStat
         public float b;
         public int packedLight;
         public BlockState blockState;
+        public Vector3fc size;
 
         public BlockRenderState() {}
     }

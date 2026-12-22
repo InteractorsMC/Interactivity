@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+### Added
+- Setting block sizes: `/interactivity summon interactivity:block{size:2}` or `{size:[2.0,0.5,1.0]}`.
+
+### Fixed
+- Fixed issue with remote physics world where infinite recursion happened
+
 ## 0.2.1
 
 ### Changed

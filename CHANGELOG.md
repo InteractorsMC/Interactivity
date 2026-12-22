@@ -4,6 +4,7 @@
 
 ### Changed
 - Every physics world now comes with `ConstBodyManager`, read-only body manager.
+- Body Added/Removed events are now fired on estimated client world
 
 ## 0.2.0
 

@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivity.Interactivity;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.body.BodyType;
+import org.clwn.interactivity.core.client.physics.ClientPhysicsPipelineImpl;
 import org.clwn.interactivity.core.client.physics.body.ClientBodyManager;
 import org.clwn.interactivity.core.client.physics.world.RemoteClientPhysicsWorldInternal;
 import org.clwn.interactivity.core.network.packet.s2c.S2CBodyDataPacket;
@@ -35,7 +36,7 @@ public final class ClientBodySyncHandler {
     private ClientBodySyncHandler() {}
 
     private static @Nullable RemoteClientPhysicsWorldInternal getRemoteWorld() {
-        return getRemoteWorld() instanceof RemoteClientPhysicsWorldInternal world ? world : null;
+        return ClientPhysicsPipelineImpl.INSTANCE.getCurrentClientPhysicsWorld() instanceof RemoteClientPhysicsWorldInternal world ? world : null;
     }
 
     public static void handleConfig(S2CPhysicsConfigPacket packet) {
